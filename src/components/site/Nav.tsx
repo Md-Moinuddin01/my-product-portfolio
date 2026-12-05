@@ -1,8 +1,7 @@
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { motion, AnimatePresence } from "motion/react";
+import { useLocation, useNavigate } from "@tanstack/react-router";
+import { motion } from "motion/react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { PROFILE } from "@/data/portfolio";
 
 const NAV_LINKS = [
   { label: "Work", to: "/", hash: "work" },
@@ -31,7 +30,6 @@ export function Nav() {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [clickPulseCount, setClickPulseCount] = useState(0);
-  const [profilePopupOpen, setProfilePopupOpen] = useState(false);
 
   // Trigger popup animation on top-left moin. + photo pill whenever any click happens anywhere on the site
   useEffect(() => {
@@ -46,6 +44,21 @@ export function Nav() {
     if (item.to !== "/" && location.pathname.startsWith(item.to)) return true;
     if (item.to === "/" && location.pathname === "/" && item.label === "Work") return true;
     return false;
+  };
+
+  const handleGoHero = () => {
+    setMobileOpen(false);
+    if (location.pathname === "/") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      startSmoothNavigation(() => {
+        void navigate({ to: "/" }).then(() => {
+          setTimeout(() => {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }, 80);
+        });
+      });
+    }
   };
 
   const handleNavClick = (
@@ -95,19 +108,19 @@ export function Nav() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-4 py-3.5 sm:px-8 sm:py-4 pointer-events-none">
       <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4">
-        {/* Left Brand Mark with photo — pops up on any click anywhere on the website */}
+        {/* Left Brand Mark with photo — pops up on any click & navigates straight to main page Hero */}
         <div className="pointer-events-auto relative">
           <motion.button
             key={clickPulseCount}
             type="button"
-            onClick={() => setProfilePopupOpen((v) => !v)}
+            onClick={handleGoHero}
             initial={clickPulseCount === 0 ? false : { scale: 1.24, y: -4, rotate: -3 }}
             animate={{ scale: 1, y: 0, rotate: 0 }}
             whileHover={{ scale: 1.06 }}
             whileTap={{ scale: 0.94 }}
             transition={{ type: "spring", stiffness: 420, damping: 18 }}
-            aria-label="MD Moinuddin profile badge"
-            className="relative inline-flex items-center gap-2 rounded-full bg-white/90 px-2.5 py-1.5 text-sm font-semibold tracking-tight text-foreground shadow-[0_6px_20px_rgba(37,88,255,0.16)] backdrop-blur-md border border-black/8"
+            aria-label="Go to main page Hero"
+            className="relative inline-flex items-center gap-2 rounded-full bg-white/90 px-2.5 py-1.5 text-sm font-semibold tracking-tight text-foreground shadow-[0_6px_20px_rgba(37,88,255,0.16)] backdrop-blur-md border border-black/8 cursor-pointer"
           >
             {clickPulseCount > 0 && (
               <motion.span
@@ -125,51 +138,6 @@ export function Nav() {
             />
             <span className="pr-1">moin.</span>
           </motion.button>
-
-          {/* Mini Profile Popup when badge is clicked */}
-          <AnimatePresence>
-            {profilePopupOpen && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.85, y: -8 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.85, y: -8 }}
-                transition={{ type: "spring", stiffness: 360, damping: 24 }}
-                style={{ transformOrigin: "top left" }}
-                className="absolute left-0 mt-2.5 w-64 rounded-2xl border border-black/10 bg-white/95 p-4 shadow-2xl backdrop-blur-xl"
-              >
-                <div className="flex items-center gap-3">
-                  <img
-                    src="/images/moin-speaker.jpg"
-                    alt={PROFILE.shortName}
-                    className="h-12 w-12 rounded-full object-cover object-top ring-2 ring-[#2558FF]/40"
-                  />
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{PROFILE.shortName}</p>
-                    <p className="font-mono text-[10px] text-[#2558FF]">{PROFILE.location}</p>
-                  </div>
-                </div>
-                <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
-                  {PROFILE.subtitle}
-                </p>
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/8 pt-2.5">
-                  <Link
-                    to="/"
-                    onClick={() => setProfilePopupOpen(false)}
-                    className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#2558FF] hover:underline"
-                  >
-                    Home Top
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setProfilePopupOpen(false)}
-                    className="rounded-full bg-black/5 px-2.5 py-1 text-[10px] font-medium text-foreground hover:bg-black/10"
-                  >
-                    Close
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </div>
 
         {/* Center Floating Pill Nav */}

@@ -115,7 +115,7 @@ export function PocketShowcase() {
       {/* Top Headline */}
       <div className="mx-auto max-w-3xl px-4 text-center">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/70 mb-3">
-          {ALL_SNAPSHOTS.length} Unique Community &amp; Event Snapshots
+          Community &amp; Event Snapshots
         </p>
         <h2 className="editorial-serif text-[clamp(2.8rem,6.5vw,5.4rem)] text-[#111111]">
           Every build, in your <span className="italic text-white drop-shadow-sm">pocket.</span>
