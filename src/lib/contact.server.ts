@@ -6,70 +6,73 @@ export type ContactInput = {
   message: string;
 };
 
+const CONTACT_TABLES = ["contact_messages", "contacts", "lets%20connect"];
+
 export const submitContactForm = createServerFn({ method: "POST" })
   .validator((data: ContactInput) => data)
   .handler(async ({ data }) => {
     const supabaseUrl =
       process.env["SUPABASE_URL"] ||
+      process.env["NEXT_PUBLIC_SUPABASE_URL"] ||
       process.env["VITE_SUPABASE_URL"] ||
-      "https://blvagvnbapylfjljfiet.supabase.co";
-    const secretKey =
+      "https://agbwralvlvrufhebtkzj.supabase.co";
+    const apiKey =
       process.env["SUPABASE_SECRET_KEY"] ||
-      process.env["VITE_SUPABASE_ANON_KEY"] ||
-      "sb_publishable_JemlVsp8JkCtfXXChYjz1A_IZPRSvYa";
+      process.env["SUPABASE_PUBLISHABLE_KEY"] ||
+      process.env["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"] ||
+      process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ||
+      "sb_publishable_kvixLhUbRj0A6z28dAXWRw__jDN-qKp";
 
     const id = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    let lastError = "";
 
-    // Try first with dedicated 'name' column in case the user added it to the table
-    try {
-      const resWithName = await fetch(`${supabaseUrl}/rest/v1/lets%20connect`, {
+    for (const table of CONTACT_TABLES) {
+      // Try inserting with dedicated name, email, message columns
+      const res = await fetch(`${supabaseUrl}/rest/v1/${table}`, {
         method: "POST",
         headers: {
-          apikey: secretKey,
-          Authorization: `Bearer ${secretKey}`,
+          apikey: apiKey,
+          Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
           Prefer: "return=minimal",
         },
         body: JSON.stringify({
           id,
-          name: data.name,
-          email: data.email,
-          message: data.message,
+          name: data.name.trim(),
+          email: data.email.trim(),
+          message: data.message.trim(),
         }),
       });
 
-      if (resWithName.ok) {
-        return { success: true };
+      if (res.ok) {
+        return { success: true, table };
       }
-    } catch {
-      // Fall through to standard format
+
+      const bodyText = await res.text();
+      lastError = bodyText;
+
+      // Fallback if the table only has (id, email, message) without a name column
+      if (bodyText.includes("name") && res.status === 400) {
+        const resNoName = await fetch(`${supabaseUrl}/rest/v1/${table}`, {
+          method: "POST",
+          headers: {
+            apikey: apiKey,
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal",
+          },
+          body: JSON.stringify({
+            id,
+            email: data.email.trim(),
+            message: `Name: ${data.name.trim()}\n\n${data.message.trim()}`,
+          }),
+        });
+        if (resNoName.ok) {
+          return { success: true, table };
+        }
+        lastError = await resNoName.text();
+      }
     }
 
-    // Fallback: If 'name' column is not in schema, prepend sender name into message
-    const formattedMessage = data.name.trim()
-      ? `Name: ${data.name.trim()}\n\n${data.message.trim()}`
-      : data.message.trim();
-
-    const resFallback = await fetch(`${supabaseUrl}/rest/v1/lets%20connect`, {
-      method: "POST",
-      headers: {
-        apikey: secretKey,
-        Authorization: `Bearer ${secretKey}`,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify({
-        id,
-        email: data.email,
-        message: formattedMessage,
-      }),
-    });
-
-    if (!resFallback.ok) {
-      const errText = await resFallback.text();
-      console.error("Supabase insert error:", errText);
-      throw new Error(`Failed to save message to Supabase: ${errText}`);
-    }
-
-    return { success: true };
+    throw new Error(`Supabase insert failed: ${lastError}`);
   });

@@ -1,10 +1,13 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 const supabaseUrl =
-  process.env["NEXT_PUBLIC_SUPABASE_URL"] || "https://blvagvnbapylfjljfiet.supabase.co";
+  process.env["SUPABASE_URL"] ||
+  process.env["NEXT_PUBLIC_SUPABASE_URL"] ||
+  "https://agbwralvlvrufhebtkzj.supabase.co";
 const supabaseKey =
+  process.env["SUPABASE_PUBLISHABLE_KEY"] ||
   process.env["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"] ||
-  "sb_publishable_JemlVsp8JkCtfXXChYjz1A_IZPRSvYa";
+  "sb_publishable_kvixLhUbRj0A6z28dAXWRw__jDN-qKp";
 
 // Type-safe cookie store interface compatible with Next.js or generic SSR cookie stores
 type CookieStoreLike = {

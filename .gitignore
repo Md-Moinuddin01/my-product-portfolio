@@ -19,9 +19,11 @@ dist-ssr
 .env.*
 !.env.example
 
-# Wrangler / Cloudflare
+# Wrangler / Cloudflare / Hosting outputs
 .wrangler/
 .dev.vars
+.netlify/
+.vercel/
 
 # Editor directories and files
 .vscode/*

@@ -182,8 +182,7 @@ export function Hero() {
           </h1>
 
           <p className="mx-auto mt-4 max-w-md text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            AI/ML systems, Web3 security &amp; full-stack craft — scroll down to launch the project
-            snake.
+            AI/ML systems, Web3 security &amp; full-stack craft.
           </p>
         </motion.div>
 

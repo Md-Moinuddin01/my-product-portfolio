@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { PROFILE } from "@/data/portfolio";
 import { submitContactForm } from "@/lib/contact.server";
+import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import { ArrowUpRight, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 
@@ -30,17 +31,29 @@ export function Contact() {
     setSubmitError(null);
 
     try {
-      await submitContactForm({
-        data: {
-          name: form.name.trim(),
-          email: form.email.trim(),
-          message: form.message.trim(),
-        },
-      });
+      const payload = {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        message: form.message.trim(),
+      };
+
+      try {
+        await submitContactForm({ data: payload });
+      } catch (serverErr) {
+        // Fallback for static/client-only hosts where TanStack Start server functions aren't running
+        const id = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+        const { error: clientErr } = await supabase
+          .from("contact_messages")
+          .insert([{ id, ...payload }]);
+        if (clientErr) {
+          throw serverErr instanceof Error ? serverErr : new Error(clientErr.message);
+        }
+      }
+
       setSent(true);
       setForm({ name: "", email: "", message: "" });
       toast.success("Message received!", {
-        description: "Your enquiry was saved. Moinuddin will reply shortly.",
+        description: "Your enquiry was saved to Supabase. Moinuddin will reply shortly.",
       });
     } catch (err: unknown) {
       const errMsg =
