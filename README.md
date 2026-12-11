@@ -15,7 +15,7 @@ Open `http://localhost:8080/` in your browser. On Windows, you can also double-c
 
 This project is pre-wired to `https://agbwralvlvrufhebtkzj.supabase.co`.
 
-1. Open your [Supabase SQL Editor](https://supabase.com/dashboard/project/agbwralvlvrufhebtkzj/sql/new) and run [`supabase/migrations/001_contact_messages.sql`](./supabase/migrations/001_contact_messages.sql) to create the `public.contact_messages` table and public insert policy.
+1. Open your [Supabase SQL Editor](https://supabase.com/dashboard/project/agbwralvlvrufhebtkzj/sql/new) and run [`supabase/migrations/001_contact_messages.sql`](./supabase/migrations/001_contact_messages.sql) and [`supabase/migrations/002_community_feedback.sql`](./supabase/migrations/002_community_feedback.sql) to create the `public.contact_messages` and `public.community_feedback` tables.
 2. _(Optional on SSR hosts)_ Add `SUPABASE_SECRET_KEY` in your hosting platform's environment variables. Even without it, submissions work via the publishable key (`sb_publishable_kvixLhUbRj0A6z28dAXWRw__jDN-qKp`) on both SSR and static hosts.
 
 ## Host on Any Domain (Vercel, Netlify, Cloudflare, Render, Railway, VPS)

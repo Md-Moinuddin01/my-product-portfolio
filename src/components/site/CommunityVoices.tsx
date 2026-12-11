@@ -1,17 +1,15 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronUp, MessageSquarePlus, Quote, Send } from "lucide-react";
+import {
+  fetchCommunityFeedback,
+  submitCommunityFeedback,
+  type PublicFeedbackRow,
+} from "@/lib/community-voices.server";
+import { supabase } from "@/lib/supabase";
+import { ChevronDown, ChevronUp, Loader2, MessageSquarePlus, Quote, Send } from "lucide-react";
 
-interface FeedbackItem {
-  id: string;
-  name: string;
-  role?: string;
-  message: string;
-  createdAt?: string;
-}
-
-const INITIAL_FEEDBACK: FeedbackItem[] = [
+const INITIAL_FEEDBACK: PublicFeedbackRow[] = [
   {
     id: "seed-1",
     name: "Aarav Verma",
@@ -44,27 +42,87 @@ const INITIAL_FEEDBACK: FeedbackItem[] = [
 
 const STORAGE_KEY = "moin_community_voices_v1";
 
+function isValidEmailOrPhone(val: string): boolean {
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+  const digits = val.replace(/\D/g, "");
+  const phoneOk = /^[+\d\s()-]{7,20}$/.test(val) && digits.length >= 7 && digits.length <= 15;
+  return emailOk || phoneOk;
+}
+
+function mergeFeedbackLists(
+  remote: PublicFeedbackRow[],
+  local: PublicFeedbackRow[],
+): PublicFeedbackRow[] {
+  const seen = new Set<string>();
+  const out: PublicFeedbackRow[] = [];
+  for (const row of [...remote, ...local, ...INITIAL_FEEDBACK]) {
+    if (!seen.has(row.id)) {
+      seen.add(row.id);
+      out.push(row);
+    }
+  }
+  return out;
+}
+
 export function CommunityVoices() {
   const reducedMotion = useReducedMotion();
-  const [items, setItems] = useState<FeedbackItem[]>(INITIAL_FEEDBACK);
+  const [items, setItems] = useState<PublicFeedbackRow[]>(INITIAL_FEEDBACK);
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [name, setName] = useState("");
+  const [contact, setContact] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Load persisted community feedback from Supabase + local cache
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as FeedbackItem[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setItems([...parsed, ...INITIAL_FEEDBACK]);
+    let active = true;
+
+    const loadAll = async () => {
+      let localRows: PublicFeedbackRow[] = [];
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved) as PublicFeedbackRow[];
+          if (Array.isArray(parsed)) localRows = parsed;
+        }
+      } catch {
+        // ignore storage errors
+      }
+
+      let remoteRows: PublicFeedbackRow[] = [];
+      try {
+        remoteRows = await fetchCommunityFeedback();
+      } catch {
+        // Fallback for static hosts: query public view directly with publishable key
+        try {
+          const { data } = await supabase
+            .from("community_feedback_public")
+            .select("id, name, role, message, created_at")
+            .limit(50);
+          if (Array.isArray(data)) {
+            remoteRows = data.map((r) => ({
+              id: String(r.id),
+              name: String(r.name),
+              role: r.role ? String(r.role) : "Community Builder",
+              message: String(r.message),
+            }));
+          }
+        } catch {
+          // ignore if public view isn't created yet
         }
       }
-    } catch {
-      // ignore storage errors
-    }
+
+      if (active) {
+        setItems(mergeFeedbackLists(remoteRows, localRows));
+      }
+    };
+
+    void loadAll();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Scroll one review up at a time automatically unless hovered or reduced-motion
@@ -78,13 +136,18 @@ export function CommunityVoices() {
 
   const activeItem = items[activeIndex % items.length] ?? INITIAL_FEEDBACK[0]!;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = name.trim();
+    const cleanContact = contact.trim();
     const cleanMsg = message.trim();
 
     if (cleanName.length < 2) {
       setError("Please enter your name.");
+      return;
+    }
+    if (!isValidEmailOrPhone(cleanContact)) {
+      setError("Please enter a valid email or phone number.");
       return;
     }
     if (cleanMsg.length < 4) {
@@ -93,30 +156,77 @@ export function CommunityVoices() {
     }
 
     setError(null);
-    const entry: FeedbackItem = {
-      id: `user_${Date.now()}`,
+    setIsSubmitting(true);
+
+    const id = `fb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const entry: PublicFeedbackRow = {
+      id,
       name: cleanName,
       role: "Community Builder",
       message: cleanMsg,
     };
 
-    const nextUserItems = [
-      entry,
-      ...items.filter((i) => !INITIAL_FEEDBACK.some((s) => s.id === i.id)),
-    ];
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextUserItems));
-    } catch {
-      // ignore storage quota errors
-    }
+      try {
+        await submitCommunityFeedback({
+          data: {
+            id,
+            name: cleanName,
+            contact: cleanContact,
+            message: cleanMsg,
+          },
+        });
+      } catch (serverErr) {
+        // Static-host fallback: insert directly via publishable Supabase client
+        const { error: fbErr } = await supabase.from("community_feedback").insert([
+          {
+            id,
+            name: cleanName,
+            contact: cleanContact,
+            message: cleanMsg,
+            role: "Community Builder",
+          },
+        ]);
+        if (fbErr) {
+          const { error: cmErr } = await supabase.from("contact_messages").insert([
+            {
+              id,
+              name: cleanName,
+              email: cleanContact,
+              message: `[Community Voice] ${cleanMsg}`,
+            },
+          ]);
+          if (cmErr) {
+            throw serverErr instanceof Error ? serverErr : new Error(cmErr.message);
+          }
+        }
+      }
 
-    setItems([entry, ...items]);
-    setActiveIndex(0);
-    setName("");
-    setMessage("");
-    toast.success("Feedback added!", {
-      description: `Thank you, ${cleanName}, for sharing your perspective.`,
-    });
+      const nextUserItems = [
+        entry,
+        ...items.filter((i) => !INITIAL_FEEDBACK.some((s) => s.id === i.id)),
+      ];
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextUserItems));
+      } catch {
+        // ignore storage quota errors
+      }
+
+      setItems([entry, ...items]);
+      setActiveIndex(0);
+      setName("");
+      setContact("");
+      setMessage("");
+      toast.success("Feedback saved to Supabase!", {
+        description: `Thank you, ${cleanName}, for sharing your perspective.`,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Could not save feedback. Please try again.";
+      setError(msg);
+      toast.error("Failed to save feedback", { description: msg });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -146,7 +256,7 @@ export function CommunityVoices() {
           <div
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
-            className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-black/8 bg-white p-5 sm:p-6 shadow-[0_6px_24px_rgba(17,17,17,0.04)] min-h-[196px]"
+            className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-black/8 bg-white p-5 sm:p-6 shadow-[0_6px_24px_rgba(17,17,17,0.04)] min-h-[210px]"
           >
             <div className="relative flex-1 overflow-hidden">
               <AnimatePresence mode="wait" initial={false}>
@@ -206,7 +316,7 @@ export function CommunityVoices() {
             </div>
           </div>
 
-          {/* Compact Name + Message Feedback Form */}
+          {/* Compact Name + Email/Phone + Message Feedback Form */}
           <form
             onSubmit={handleSubmit}
             noValidate
@@ -220,15 +330,27 @@ export function CommunityVoices() {
             </div>
 
             <div className="space-y-2.5">
-              <input
-                id="voice-name"
-                type="text"
-                aria-label="Your name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Your name"
-                className="w-full rounded-xl border border-black/12 bg-[#F4F4F0]/60 px-3 py-2 text-xs sm:text-sm text-foreground outline-none transition-colors focus:border-[#2558FF] focus:bg-white"
-              />
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input
+                  id="voice-name"
+                  type="text"
+                  aria-label="Your name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your name"
+                  className="w-full rounded-xl border border-black/12 bg-[#F4F4F0]/60 px-3 py-2 text-xs sm:text-sm text-foreground outline-none transition-colors focus:border-[#2558FF] focus:bg-white"
+                />
+
+                <input
+                  id="voice-contact"
+                  type="text"
+                  aria-label="Email or phone number"
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                  placeholder="Email or phone number"
+                  className="w-full rounded-xl border border-black/12 bg-[#F4F4F0]/60 px-3 py-2 text-xs sm:text-sm text-foreground outline-none transition-colors focus:border-[#2558FF] focus:bg-white"
+                />
+              </div>
 
               <textarea
                 id="voice-message"
@@ -244,10 +366,20 @@ export function CommunityVoices() {
 
               <button
                 type="submit"
-                className="spring-hover inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#2558FF] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:scale-[1.01] hover:bg-[#1E4BE0]"
+                disabled={isSubmitting}
+                className="spring-hover inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#2558FF] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:scale-[1.01] hover:bg-[#1E4BE0] disabled:opacity-60"
               >
-                <Send className="h-3.5 w-3.5" />
-                <span>Post Feedback</span>
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Saving...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-3.5 w-3.5" />
+                    <span>Post Feedback</span>
+                  </>
+                )}
               </button>
             </div>
           </form>
