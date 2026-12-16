@@ -13,7 +13,7 @@ export function getConfiguredGithubRepo(): string {
   return (
     localStorage.getItem('promisetrace_github_repo') ||
     (import.meta.env.VITE_GITHUB_REPO_URL as string | undefined) ||
-    ''
+    'https://github.com/Md-Moinuddin01/my-product-portfolio'
   ).replace(/\/+$/, '');
 }
 

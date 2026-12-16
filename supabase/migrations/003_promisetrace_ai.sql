@@ -360,8 +360,13 @@ create policy "Workspace members can access evaluation_results" on public.evalua
 create policy "Workspace members can access notifications" on public.notifications
   for all using (public.is_workspace_member(workspace_id));
 
+drop policy if exists "Users can submit and view workspace feedback" on public.feedback;
 create policy "Users can submit and view workspace feedback" on public.feedback
-  for all using (
+  for select using (
     workspace_id is null or public.is_workspace_member(workspace_id) or user_id = auth.uid()
-  )
-  with check (auth.uid() is not null or workspace_id is null);
+  );
+
+drop policy if exists "Allow public feedback inserts" on public.feedback;
+create policy "Allow public feedback inserts" on public.feedback
+  for insert to anon, authenticated
+  with check (true);

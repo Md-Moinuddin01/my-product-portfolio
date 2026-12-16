@@ -7,6 +7,10 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend-tests:
     name: Backend NLP & FastAPI Tests
@@ -50,8 +54,8 @@ jobs:
 
       - name: Build production bundle
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://agbwralvlvrufhebtkzj.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_kvixLhUbRj0A6z28dAXWRw__jDN-qKp' }}
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           VITE_GITHUB_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: npm run build
@@ -73,26 +77,28 @@ jobs:
       - name: Validate Supabase SQL migrations
         run: |
           test -f supabase/schema.sql
-          test -f supabase/migrations/20261216000000_init_promisetrace.sql
+          test -f supabase/migrations/003_promisetrace_ai.sql
           echo "Supabase SQL schema and migration files verified."
 
       - name: Setup Supabase CLI
-        if: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' && secrets.SUPABASE_PROJECT_REF != '' }}
+        if: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
         uses: supabase/setup-cli@v1
         with:
           version: latest
 
       - name: Push migrations to Supabase
-        if: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' && secrets.SUPABASE_PROJECT_REF != '' }}
+        if: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
-          supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+          PROJECT_REF="${{ secrets.SUPABASE_PROJECT_REF }}"
+          if [ -z "$PROJECT_REF" ]; then PROJECT_REF="agbwralvlvrufhebtkzj"; fi
+          supabase link --project-ref "$PROJECT_REF"
           supabase db push
 
       - name: Report Supabase connection status
-        if: ${{ secrets.SUPABASE_ACCESS_TOKEN == '' || secrets.SUPABASE_PROJECT_REF == '' }}
+        if: ${{ secrets.SUPABASE_ACCESS_TOKEN == '' }}
         run: |
-          echo "### Supabase Remote Push Skipped (Secrets Not Yet Set)" >> $GITHUB_STEP_SUMMARY
-          echo "Add \`SUPABASE_ACCESS_TOKEN\`, \`SUPABASE_PROJECT_REF\`, and \`SUPABASE_DB_PASSWORD\` in GitHub Repository Secrets to automatically push \`supabase/migrations/\` on every push to main." >> $GITHUB_STEP_SUMMARY
+          echo "### Supabase Remote Push Skipped (SUPABASE_ACCESS_TOKEN not yet set)" >> $GITHUB_STEP_SUMMARY
+          echo "Add \`SUPABASE_ACCESS_TOKEN\` (and \`SUPABASE_DB_PASSWORD\`) in GitHub Repository Secrets to automatically push \`supabase/migrations/\` to project \`agbwralvlvrufhebtkzj\`." >> $GITHUB_STEP_SUMMARY

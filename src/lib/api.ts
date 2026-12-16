@@ -635,7 +635,7 @@ export const api = {
         const { data, error } = await supabase
           .from('feedback')
           .insert({
-            workspace_id: payload.workspace_id || null,
+            workspace_id: null,
             author_name: payload.author_name,
             author_email: payload.author_email || null,
             category: payload.category,
@@ -647,6 +647,15 @@ export const api = {
           .select()
           .single();
         if (!error && data) return data as FeedbackItem;
+
+        // Fallback to existing community_feedback table if 003 migration is not applied yet
+        await supabase.from('community_feedback').insert({
+          id: uid(),
+          name: payload.author_name,
+          contact: payload.author_email || 'in-app-feedback',
+          role: payload.category,
+          message: `[${payload.title}] ${payload.description}`,
+        });
       } catch {
         // fall through to FastAPI / local store
       }
