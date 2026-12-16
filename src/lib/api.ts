@@ -599,6 +599,7 @@ export const api = {
   },
 
   async listFeedback(workspaceId?: string): Promise<FeedbackItem[]> {
+    const collected: FeedbackItem[] = [];
     if (isSupabaseConfigured && supabase) {
       try {
         const { data, error } = await supabase
@@ -606,18 +607,49 @@ export const api = {
           .select('*')
           .order('created_at', { ascending: false })
           .limit(50);
-        if (!error && data) return data as FeedbackItem[];
+        if (!error && data) {
+          collected.push(...(data as FeedbackItem[]));
+        } else {
+          const { data: pubData } = await supabase
+            .from('community_feedback_public')
+            .select('id, name, role, message, created_at')
+            .order('created_at', { ascending: false })
+            .limit(50);
+          if (Array.isArray(pubData)) {
+            pubData.forEach((r) => {
+              collected.push({
+                id: String(r.id),
+                author_name: String(r.name),
+                category: (['bug', 'feature', 'nlp_accuracy', 'ui_ux', 'general'].includes(String(r.role))
+                  ? r.role
+                  : 'general') as FeedbackItem['category'],
+                title: String(r.role || 'Feedback'),
+                description: String(r.message),
+                status: 'open',
+                created_at: String(r.created_at || new Date().toISOString()),
+              });
+            });
+          }
+        }
       } catch {
         // fall through to FastAPI / local store
       }
     }
     try {
       const q = workspaceId ? `?workspace_id=${encodeURIComponent(workspaceId)}` : '';
-      return await apiFetch<FeedbackItem[]>(`/api/feedback${q}`);
+      const apiRows = await apiFetch<FeedbackItem[]>(`/api/feedback${q}`);
+      apiRows.forEach((row) => {
+        if (!collected.some((c) => c.id === row.id)) collected.push(row);
+      });
     } catch {
       const store = getLocalStore();
-      return (store.feedback || []).filter((f) => !workspaceId || !f.workspace_id || f.workspace_id === workspaceId);
+      (store.feedback || [])
+        .filter((f) => !workspaceId || !f.workspace_id || f.workspace_id === workspaceId)
+        .forEach((row) => {
+          if (!collected.some((c) => c.id === row.id)) collected.push(row);
+        });
     }
+    return collected;
   },
 
   async submitFeedback(payload: {

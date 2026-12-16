@@ -57,7 +57,7 @@ export function FeedbackModal({ open, onClose }: { open: boolean; onClose: () =>
     setSubmitting(true);
     try {
       const issueUrl = buildGithubIssueUrl();
-      await api.submitFeedback({
+      const saved = await api.submitFeedback({
         workspace_id: activeWorkspace?.id || null,
         author_name: user?.full_name || 'Guest User',
         author_email: user?.email,
@@ -67,6 +67,7 @@ export function FeedbackModal({ open, onClose }: { open: boolean; onClose: () =>
         route_path: location.pathname,
         github_issue_url: issueUrl || undefined,
       });
+      window.dispatchEvent(new CustomEvent('promisetrace:feedback-added', { detail: saved }));
       pushToast({
         title: 'Feedback submitted',
         description: isSupabaseConfigured

@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { StatusBadge, ConfidenceBadge } from '@/components/ui/StatusBadge';
 import { CommitmentSphere } from '@/components/three/CommitmentSphere';
+import { SequentialFeedback } from '@/components/ui/SequentialFeedback';
 
 const BEFORE_AFTER_SCENARIOS = [
   {
@@ -405,6 +406,20 @@ export function LandingPage() {
                 </Button>
               </Link>
             </div>
+          </div>
+        </section>
+
+        {/* 8b. Sequential One-by-One Community & Product Feedback */}
+        <section className="border-t border-[#292929] py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-widest text-[#FFD600]">08 · Feedback</p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight">Community & Builder Feedback</h2>
+              <p className="mt-2 text-sm text-[#A1A1AA]">
+                Reviewed one comment at a time — synced directly with Supabase and GitHub Issues.
+              </p>
+            </div>
+            <SequentialFeedback />
           </div>
         </section>
 

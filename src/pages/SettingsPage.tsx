@@ -1,16 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, ExternalLink, MessageSquarePlus, Save, Shield, Trash2 } from 'lucide-react';
+import { Download, MessageSquarePlus, Save, Shield, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { api } from '@/lib/api';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { getConfiguredGithubRepo } from '@/components/ui/FeedbackModal';
-import type { FeedbackItem, LanguageCode } from '@/types';
+import { SequentialFeedback } from '@/components/ui/SequentialFeedback';
+import type { LanguageCode } from '@/types';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { ModalDialog } from '@/components/ui/Dialog';
-import { downloadFile, formatTimestamp } from '@/lib/utils';
+import { downloadFile } from '@/lib/utils';
 
 export function SettingsPage() {
   const { user, updateProfile, deleteAccount } = useAuth();
@@ -30,12 +31,7 @@ export function SettingsPage() {
   const [threshold, setThreshold] = useState(user?.model_preferences.confidence_threshold ?? 0.72);
   const [modelId, setModelId] = useState(user?.model_preferences.model_id || 'proposed');
   const [githubRepo, setGithubRepo] = useState(() => getConfiguredGithubRepo());
-  const [feedbackList, setFeedbackList] = useState<FeedbackItem[]>([]);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-
-  useEffect(() => {
-    api.listFeedback(activeWorkspace?.id).then(setFeedbackList).catch(() => {});
-  }, [activeWorkspace]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -211,50 +207,19 @@ export function SettingsPage() {
         </div>
       </form>
 
-      {/* Submitted Feedback History */}
-      <Card className="space-y-3">
+      {/* Sequential Feedback Viewer (One comment at a time) */}
+      <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <MessageSquarePlus className="h-4 w-4 text-[#FFD600]" aria-hidden="true" />
-            <h2 className="text-base font-semibold">Recent Feedback Log ({feedbackList.length})</h2>
+            <h2 className="text-base font-semibold">Feedback Viewer (One-by-One)</h2>
           </div>
           <span className="font-mono text-xs text-[#A1A1AA]">
             Synced to {isSupabaseConfigured ? 'Supabase' : 'SQLite / Local Store'}
           </span>
         </div>
-        {feedbackList.length === 0 ? (
-          <p className="text-xs text-[#A1A1AA] py-2">
-            No feedback submitted yet. Use the Feedback button in the top bar anytime.
-          </p>
-        ) : (
-          <div className="space-y-2 max-h-56 overflow-y-auto">
-            {feedbackList.map((fb) => (
-              <div key={fb.id} className="rounded-xl border border-[#292929] bg-[#111111] p-3 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[#F5F5F5]">{fb.title}</span>
-                  <div className="flex items-center gap-2">
-                    <span className="rounded bg-[#FFD600]/15 px-2 py-0.5 font-mono text-[10px] text-[#FFD600]">
-                      {fb.category}
-                    </span>
-                    <span className="font-mono text-[10px] text-[#71717A]">{formatTimestamp(fb.created_at)}</span>
-                  </div>
-                </div>
-                <p className="mt-1 text-[#A1A1AA]">{fb.description}</p>
-                {fb.github_issue_url && (
-                  <a
-                    href={fb.github_issue_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-1.5 inline-flex items-center gap-1 text-[#FFD600] hover:underline"
-                  >
-                    <ExternalLink className="h-3 w-3" /> Open GitHub Issue
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
+        <SequentialFeedback workspaceId={activeWorkspace?.id} showForm={false} includeSeedFallback={false} />
+      </div>
 
       {/* Data Export & Account Danger Zone */}
       <Card className="flex flex-wrap items-center justify-between gap-4 border-[#EF4444]/30">
