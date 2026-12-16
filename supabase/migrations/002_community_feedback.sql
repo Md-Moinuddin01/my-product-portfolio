@@ -1,4 +1,4 @@
-﻿-- Run this in Supabase SQL Editor: https://supabase.com/dashboard/project/agbwralvlvrufhebtkzj/sql/new
+-- Run this in Supabase SQL Editor: https://supabase.com/dashboard/project/agbwralvlvrufhebtkzj/sql/new
 create table if not exists public.community_feedback (
   id text primary key,
   name text not null,

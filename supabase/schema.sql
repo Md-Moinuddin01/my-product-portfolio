@@ -297,66 +297,84 @@ alter table public.evaluation_results enable row level security;
 alter table public.notifications enable row level security;
 alter table public.feedback enable row level security;
 
--- RLS Policies
+-- RLS Policies (idempotent)
+drop policy if exists "Users can view own profile" on public.profiles;
 create policy "Users can view own profile" on public.profiles
   for select using (auth.uid() = id);
+drop policy if exists "Users can update own profile" on public.profiles;
 create policy "Users can update own profile" on public.profiles
   for update using (auth.uid() = id);
 
+drop policy if exists "Workspace members can view workspaces" on public.workspaces;
 create policy "Workspace members can view workspaces" on public.workspaces
   for select using (public.is_workspace_member(id) or owner_id = auth.uid() or is_demo = true);
+drop policy if exists "Authenticated users can create workspaces" on public.workspaces;
 create policy "Authenticated users can create workspaces" on public.workspaces
   for insert with check (auth.uid() = owner_id);
+drop policy if exists "Owners can update workspaces" on public.workspaces;
 create policy "Owners can update workspaces" on public.workspaces
   for update using (owner_id = auth.uid());
 
+drop policy if exists "Members can view workspace_members" on public.workspace_members;
 create policy "Members can view workspace_members" on public.workspace_members
   for select using (public.is_workspace_member(workspace_id));
+drop policy if exists "Owners can manage workspace_members" on public.workspace_members;
 create policy "Owners can manage workspace_members" on public.workspace_members
   for all using (
     exists (select 1 from public.workspaces w where w.id = workspace_id and w.owner_id = auth.uid())
   );
 
+drop policy if exists "Workspace members can access projects" on public.projects;
 create policy "Workspace members can access projects" on public.projects
   for all using (public.is_workspace_member(workspace_id));
 
+drop policy if exists "Workspace members can access conversations" on public.conversations;
 create policy "Workspace members can access conversations" on public.conversations
   for all using (public.is_workspace_member(workspace_id));
 
+drop policy if exists "Workspace members can access messages" on public.messages;
 create policy "Workspace members can access messages" on public.messages
   for all using (
     exists (select 1 from public.conversations c where c.id = conversation_id and public.is_workspace_member(c.workspace_id))
   );
 
+drop policy if exists "Workspace members can access commitments" on public.commitments;
 create policy "Workspace members can access commitments" on public.commitments
   for all using (public.is_workspace_member(workspace_id));
 
+drop policy if exists "Workspace members can access commitment_events" on public.commitment_events;
 create policy "Workspace members can access commitment_events" on public.commitment_events
   for all using (
     exists (select 1 from public.commitments cm where cm.id = commitment_id and public.is_workspace_member(cm.workspace_id))
   );
 
+drop policy if exists "Workspace members can access extracted_entities" on public.extracted_entities;
 create policy "Workspace members can access extracted_entities" on public.extracted_entities
   for all using (
     exists (select 1 from public.conversations c where c.id = conversation_id and public.is_workspace_member(c.workspace_id))
   );
 
+drop policy if exists "Workspace members can access predictions" on public.predictions;
 create policy "Workspace members can access predictions" on public.predictions
   for all using (
     exists (select 1 from public.conversations c where c.id = conversation_id and public.is_workspace_member(c.workspace_id))
   );
 
+drop policy if exists "Workspace members can access review_items" on public.review_items;
 create policy "Workspace members can access review_items" on public.review_items
   for all using (public.is_workspace_member(workspace_id));
 
+drop policy if exists "Workspace members can access model_experiments" on public.model_experiments;
 create policy "Workspace members can access model_experiments" on public.model_experiments
   for all using (public.is_workspace_member(workspace_id));
 
+drop policy if exists "Workspace members can access evaluation_results" on public.evaluation_results;
 create policy "Workspace members can access evaluation_results" on public.evaluation_results
   for all using (
     exists (select 1 from public.model_experiments me where me.id = experiment_id and public.is_workspace_member(me.workspace_id))
   );
 
+drop policy if exists "Workspace members can access notifications" on public.notifications;
 create policy "Workspace members can access notifications" on public.notifications
   for all using (public.is_workspace_member(workspace_id));
 
