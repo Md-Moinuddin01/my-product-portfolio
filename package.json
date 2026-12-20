@@ -5,7 +5,7 @@
   "description": "PromiseTrace AI — Multilingual NLP Commitment Intelligence Platform",
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "vite",
