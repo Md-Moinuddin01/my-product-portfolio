@@ -6,4 +6,5 @@ backend/promisetrace.db
 backend/__pycache__
 **/__pycache__
 *.pyc
+*.tsbuildinfo
 .DS_Store
