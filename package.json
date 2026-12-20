@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "description": "PromiseTrace AI — Multilingual NLP Commitment Intelligence Platform",
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",

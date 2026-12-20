@@ -1,0 +1,12 @@
+backend
+supabase
+.github
+Dockerfile
+docker-compose.yml
+render.yaml
+Procfile
+pytest.ini
+start-local.ps1
+node_modules
+dist
+.git
