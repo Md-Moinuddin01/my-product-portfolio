@@ -1,37 +1,15 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-import { fileURLToPath, URL } from 'node:url';
+import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+
+const nitroPreset =
+  process.env["NITRO_PRESET"] ||
+  (process.env["VERCEL"] ? "vercel" : undefined) ||
+  (process.env["NETLIFY"] ? "netlify" : undefined) ||
+  (process.env["CF_PAGES"] || process.env["WORKERS_CI"] ? "cloudflare-module" : undefined);
 
 export default defineConfig({
-  base: process.env.VITE_BASE_PATH || '/',
-  plugins: [react()],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
+  tanstackStart: {
+    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
+    server: { entry: "server" },
   },
-  server: {
-    port: 5173,
-    host: true,
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-      },
-    },
-  },
-  build: {
-    target: 'esnext',
-    sourcemap: false,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'react-router-dom'],
-          motion: ['framer-motion'],
-          charts: ['recharts'],
-          three: ['three'],
-        },
-      },
-    },
-  },
+  ...(nitroPreset ? { nitro: { preset: nitroPreset } } : {}),
 });

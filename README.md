@@ -1,58 +1,28 @@
-# PromiseTrace AI
+# MD Moinuddin — Product & AI/ML Portfolio
 
-> **Every conversation has a commitment. Track what changes.**
+Personal portfolio of **MD Moinuddin** — AI/ML Developer, Web3 Builder, 3× Hackathon Mentor, 1× Judge, and Tech Content Creator.
 
-Multilingual NLP & Commitment Intelligence Platform supporting **English**, **Hindi (Devanagari & Latin script)**, and **Hinglish**.
+## Local Development
 
-## Architecture
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Framer Motion, Three.js, Recharts, Lucide Icons.
-- **Backend**: FastAPI + Scikit-Learn (`TfidfVectorizer`, `LogisticRegression`, cosine similarity) + SQLite local dev persistence (`backend/promisetrace.db`).
-- **Database Schema & RLS**: 15-table Supabase PostgreSQL schema (`supabase/schema.sql` & `supabase/migrations/20261216000000_init_promisetrace.sql`), including the `feedback` table.
-- **Feedback System**: In-app Feedback modal (`POST /api/feedback` + Supabase sync when configured + formatted GitHub Issue links & `.github/ISSUE_TEMPLATE/feedback.yml`).
-- **Offline / Static Fallback**: When deployed on static hosting without a Python backend, the frontend switches gracefully to a visibly labelled Demo Mode with deterministic multilingual NLP and `localStorage` persistence.
-
-## Running Locally (`localhost`)
-
-### 1. Start the FastAPI NLP Backend (`http://127.0.0.1:8000`)
-```powershell
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
+```bash
+npm install
+npm run dev
 ```
 
-### 2. Start the Vite Frontend (`http://localhost:5173`)
-```powershell
-$env:NODE_OPTIONS="--tls-max-v1.2"
-npm.cmd run dev
-```
+Open `http://localhost:8080/` in your browser. On Windows, you can also double-click `start.bat`.
 
-Or run both together:
-```powershell
-npm.cmd run dev:full
-```
+## Supabase Contact Form Setup (`agbwralvlvrufhebtkzj`)
 
-### 3. Run All Tests & Checks
-```powershell
-python -m pytest -v backend/tests
-npm.cmd run lint
-npm.cmd run build
-```
+This project is pre-wired to `https://agbwralvlvrufhebtkzj.supabase.co`.
 
-## GitHub → Supabase CI/CD Setup
-The workflow [.github/workflows/ci-supabase.yml](.github/workflows/ci-supabase.yml) runs `pytest`, `tsc --noEmit`, `npm run build`, and Supabase schema validation/push on every push to `main`/`master` without execution errors:
+1. Open your [Supabase SQL Editor](https://supabase.com/dashboard/project/agbwralvlvrufhebtkzj/sql/new) and run [`supabase/migrations/001_contact_messages.sql`](./supabase/migrations/001_contact_messages.sql) and [`supabase/migrations/002_community_feedback.sql`](./supabase/migrations/002_community_feedback.sql) to create the `public.contact_messages` and `public.community_feedback` tables.
+2. _(Optional on SSR hosts)_ Add `SUPABASE_SECRET_KEY` in your hosting platform's environment variables. Even without it, submissions work via the publishable key (`sb_publishable_kvixLhUbRj0A6z28dAXWRw__jDN-qKp`) on both SSR and static hosts.
 
-1. Push this repository to GitHub:
-   ```powershell
-   git remote add origin https://github.com/<your-username>/<your-repo>.git
-   git push -u origin main
-   ```
-2. Add these **Repository Secrets** in GitHub (`Settings → Secrets and variables → Actions`):
-   - `SUPABASE_ACCESS_TOKEN`
-   - `SUPABASE_PROJECT_REF`
-   - `SUPABASE_DB_PASSWORD`
-   - `VITE_SUPABASE_ANON_KEY`
-3. Add **Repository Variable**:
-   - `VITE_SUPABASE_URL` (your `https://<ref>.supabase.co` URL)
-4. Every push to `main` will then automatically test, build, and run `supabase db push`!
+## Host on Any Domain (Vercel, Netlify, Cloudflare, Render, Railway, VPS)
 
-## Hosting Anywhere
-- **Vercel / Netlify**: Uses `vercel.json` / `netlify.toml` (`npm run build` -> `dist/`).
-- **Docker / Render / Railway / Fly.io**: Uses `Dockerfile` and `docker-compose.yml` (builds `dist/` and serves both the SPA and `/api/*` from FastAPI on port `8000`).
+`vite.config.ts` automatically selects the right Nitro server adapter:
+
+- **Vercel** (`VERCEL=1`, auto-set on Vercel): Import the GitHub repository in Vercel and attach any custom domain (`vercel.json` is included).
+- **Netlify** (`NETLIFY=1`, auto-set on Netlify): Import the GitHub repository in Netlify (`netlify.toml` sets `publish = "dist"` and Nitro automatically outputs `.netlify/functions-internal` + `dist/`).
+- **Cloudflare Workers / Pages** (default): Run `npm run build` and deploy `.output/`.
+- **Render / Railway / Fly.io / Node VPS**: Build with `NITRO_PRESET=node-server npm run build` and start with `npm start` (`node .output/server/index.mjs`).
