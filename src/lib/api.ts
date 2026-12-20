@@ -19,7 +19,11 @@ import type {
   Workspace,
 } from '@/types';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '';
+export function getApiBaseUrl(): string {
+  const custom =
+    typeof localStorage !== 'undefined' ? localStorage.getItem('promisetrace_api_base_url') : '';
+  return (custom || (import.meta.env.VITE_API_BASE_URL as string | undefined) || '').replace(/\/+$/, '');
+}
 
 export type BackendMode = 'fastapi' | 'demo_fallback';
 
@@ -45,7 +49,8 @@ function setBackendMode(mode: BackendMode) {
 }
 
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
-  const url = `${API_BASE}${path}`;
+  const base = getApiBaseUrl();
+  const url = `${base}${path}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 3500);
   try {
@@ -57,7 +62,8 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
       },
       signal: controller.signal,
     });
-    if (!res.ok) {
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) {
       const txt = await res.text();
       throw new Error(txt || `HTTP ${res.status}`);
     }

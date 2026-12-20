@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PromiseTrace AI</title>
+    <script>
+      (function () {
+        var l = window.location;
+        var redirect = l.pathname + l.search + l.hash;
+        sessionStorage.setItem('promisetrace_spa_redirect', redirect);
+        l.replace(l.protocol + '//' + l.host + '/');
+      })();
+    </script>
+  </head>
+  <body style="background:#080808;color:#F5F5F5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;">
+    Redirecting to PromiseTrace AI...
+  </body>
+</html>

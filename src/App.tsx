@@ -43,7 +43,7 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <AuthProvider>
         <WorkspaceProvider>
-          <BrowserRouter>
+          <BrowserRouter basename={import.meta.env.BASE_URL}>
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />

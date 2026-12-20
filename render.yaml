@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: promisetrace-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: CORS_ORIGINS
+        value: ""

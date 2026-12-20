@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Download, MessageSquarePlus, Save, Shield, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useWorkspace } from '@/context/WorkspaceContext';
-import { api } from '@/lib/api';
+import { api, getApiBaseUrl } from '@/lib/api';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { getConfiguredGithubRepo } from '@/components/ui/FeedbackModal';
 import { SequentialFeedback } from '@/components/ui/SequentialFeedback';
@@ -31,6 +31,7 @@ export function SettingsPage() {
   const [threshold, setThreshold] = useState(user?.model_preferences.confidence_threshold ?? 0.72);
   const [modelId, setModelId] = useState(user?.model_preferences.model_id || 'proposed');
   const [githubRepo, setGithubRepo] = useState(() => getConfiguredGithubRepo());
+  const [apiBaseUrl, setApiBaseUrl] = useState(() => getApiBaseUrl());
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -40,6 +41,12 @@ export function SettingsPage() {
     } else {
       localStorage.removeItem('promisetrace_github_repo');
     }
+    if (apiBaseUrl.trim()) {
+      localStorage.setItem('promisetrace_api_base_url', apiBaseUrl.trim().replace(/\/+$/, ''));
+    } else {
+      localStorage.removeItem('promisetrace_api_base_url');
+    }
+    await api.checkHealth();
     await updateProfile({
       full_name: fullName,
       role_title: roleTitle,
@@ -179,6 +186,19 @@ export function SettingsPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2 pt-2 border-t border-[#292929]">
             <div>
+              <label htmlFor="st-api-url" className="block text-xs text-[#A1A1AA] mb-1">
+                FastAPI NLP Backend URL (optional for custom domains)
+              </label>
+              <input
+                id="st-api-url"
+                type="url"
+                value={apiBaseUrl}
+                onChange={(e) => setApiBaseUrl(e.target.value)}
+                placeholder="https://api.yourdomain.com (leave blank for same-origin or demo mode)"
+                className="w-full rounded-lg border border-[#292929] bg-[#111111] px-3 py-2 text-sm text-[#F5F5F5]"
+              />
+            </div>
+            <div>
               <label htmlFor="st-github" className="block text-xs text-[#A1A1AA] mb-1">
                 GitHub Repository URL (for Feedback & Issues)
               </label>
@@ -191,12 +211,12 @@ export function SettingsPage() {
                 className="w-full rounded-lg border border-[#292929] bg-[#111111] px-3 py-2 text-sm text-[#F5F5F5]"
               />
             </div>
-            <div className="rounded-lg border border-[#292929] bg-[#111111] p-3 text-xs flex flex-col justify-center">
-              <span className="text-[#A1A1AA]">Supabase Auth & PostgreSQL Status</span>
-              <span className={`mt-1 font-mono font-semibold ${isSupabaseConfigured ? 'text-[#22C55E]' : 'text-[#F59E0B]'}`}>
-                {isSupabaseConfigured ? 'Connected (Supabase URL & Anon Key Active)' : 'Local SQLite Mode (Set VITE_SUPABASE_URL to connect)'}
-              </span>
-            </div>
+          </div>
+          <div className="rounded-lg border border-[#292929] bg-[#111111] p-3 text-xs flex flex-col justify-center">
+            <span className="text-[#A1A1AA]">Supabase Auth & PostgreSQL Status</span>
+            <span className={`mt-1 font-mono font-semibold ${isSupabaseConfigured ? 'text-[#22C55E]' : 'text-[#F59E0B]'}`}>
+              {isSupabaseConfigured ? 'Connected (Supabase URL & Publishable Key Active)' : 'Local SQLite Mode (Set VITE_SUPABASE_URL to connect)'}
+            </span>
           </div>
         </Card>
 
